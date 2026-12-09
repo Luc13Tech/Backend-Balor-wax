@@ -58,13 +58,35 @@ const SECTIONS = {
     schema: z.object({
       whatsappEnabled: z.boolean().optional(),
       whatsappNumber: phone.optional(),
-      depositNumber: phone.optional(),
-      depositOperator: text(80, 'L’opérateur').optional(),
-      beneficiaryName: text(120, 'Le nom du bénéficiaire').optional(),
-      customerMessageTemplate: text(1500, 'Le message').optional(),
-      depositMessageTemplate: text(1500, 'Le message').optional(),
-      paymentConfirmedTemplate: text(1500, 'Le message').optional(),
+      depositAccounts: z
+        .array(
+          z.object({
+            operator: text(80, 'L’opérateur').default(''),
+            number: phone.refine((v) => v !== '', 'Le numéro de dépôt est obligatoire.'),
+            beneficiary: text(120, 'Le bénéficiaire').default(''),
+            active: z.boolean().default(true),
+          })
+        )
+        .max(10)
+        .optional(),
+      depositInstructions: text(1000, 'Les instructions').optional(),
+      notificationEmail: z.string().trim().max(160).refine((v) => v === '' || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), 'Adresse e-mail invalide.').optional(),
+      staleAfterDays: z.number().int().min(1).max(60).optional(),
       orderNotice: text(1000, 'La mention').optional(),
+      privacyNotice: text(1000, 'La mention').optional(),
+      customRequestsEnabled: z.boolean().optional(),
+      customerMessageTemplate: text(2000, 'Le message').optional(),
+      templates: z
+        .object({
+          reception: text(2000, 'Le message').optional(),
+          stockConfirme: text(2000, 'Le message').optional(),
+          montantDepot: text(2000, 'Le message').optional(),
+          paiementConfirme: text(2000, 'Le message').optional(),
+          preparation: text(2000, 'Le message').optional(),
+          expedition: text(2000, 'Le message').optional(),
+          livraison: text(2000, 'Le message').optional(),
+        })
+        .optional(),
     }),
   },
   payment: {

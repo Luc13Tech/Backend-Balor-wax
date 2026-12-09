@@ -46,33 +46,48 @@ const socialsSchema = new Schema(
   { _id: false }
 );
 
-// Modèles de messages : {ref} {nom} {articles} {livraison} {total} {numero} {beneficiaire} {suivi}
+// Comptes de dépôt communiqués au client par l'administratrice (aucun n'est prérempli)
+const depositAccountSchema = new Schema(
+  {
+    operator: { type: String, default: '', maxlength: 80 },
+    number: { type: String, default: '', maxlength: 40 },
+    beneficiary: { type: String, default: '', maxlength: 120 },
+    active: { type: Boolean, default: true },
+  },
+  { _id: true }
+);
+
+// Variables utilisables dans les messages :
+// {ref} {nom} {telephone} {articles} {total_produits} {zone} {frais_livraison} {montant}
+// {numero} {beneficiaire} {instructions} {adresse} {personnalisation} {suivi} {statut}
+const T = (text) => ({ type: String, maxlength: 2000, default: text });
+
 const orderSchema = new Schema(
   {
     whatsappEnabled: { type: Boolean, default: true },
     whatsappNumber: { type: String, default: '+229 01 53 95 74 64', maxlength: 40 },
-    depositNumber: { type: String, default: '', maxlength: 40 },
-    depositOperator: { type: String, default: '', maxlength: 80 },
-    beneficiaryName: { type: String, default: '', maxlength: 120 },
-    customerMessageTemplate: {
-      type: String,
-      maxlength: 1500,
-      default:
-        'Bonjour BALOR WAX, je viens de passer la commande {ref} :\n{articles}\nLivraison : {livraison}\nTotal : {total}\nMerci de m’envoyer le numéro de dépôt.',
-    },
-    depositMessageTemplate: {
-      type: String,
-      maxlength: 1500,
-      default:
-        'Bonjour {nom}, merci pour votre commande {ref}.\nMontant à régler : {total}\nNuméro de dépôt : {numero}\nBénéficiaire : {beneficiaire}\nMerci de nous envoyer la capture du dépôt une fois le paiement effectué.',
-    },
-    paymentConfirmedTemplate: {
-      type: String,
-      maxlength: 1500,
-      default:
-        'Bonjour {nom}, nous avons bien reçu votre paiement pour la commande {ref}. Elle est confirmée et passe en préparation. Suivi : {suivi}',
-    },
+    depositAccounts: { type: [depositAccountSchema], default: [] },
+    depositInstructions: { type: String, default: '', maxlength: 1000 },
+    notificationEmail: { type: String, default: '', maxlength: 160 },
+    staleAfterDays: { type: Number, default: 3, min: 1, max: 60 },
     orderNotice: { type: String, default: '', maxlength: 1000 },
+    privacyNotice: { type: String, default: '', maxlength: 1000 },
+    customRequestsEnabled: { type: Boolean, default: true },
+
+    // Message envoyé par le client (prérempli dans WhatsApp)
+    customerMessageTemplate: T(
+      'Bonjour BALOR WAX,\nje souhaite passer la commande {ref}.\n\nNom : {nom}\nTéléphone : {telephone}\n\nArticles :\n{articles}\n\nTotal des produits : {total_produits}\nLivraison : {adresse}\n{personnalisation}\nJ’ai bien noté que la disponibilité et le montant final (frais de livraison compris) me seront confirmés avant tout paiement.'
+    ),
+    // Modèles de réponses de l'administratrice
+    templates: {
+      reception: T('Bonjour {nom}, nous avons bien reçu votre demande {ref}. Nous vérifions la disponibilité des articles et revenons vers vous très rapidement.'),
+      stockConfirme: T('Bonjour {nom}, bonne nouvelle : les articles de votre demande {ref} sont disponibles. Nous vous communiquons le montant à régler dans un instant.'),
+      montantDepot: T('Bonjour {nom}, voici le récapitulatif de votre commande {ref} :\n{articles}\nLivraison ({zone}) : {frais_livraison}\nMontant total à régler : {montant}\n\nPaiement :\n{numero}\n{instructions}\nMerci de nous envoyer la preuve de paiement une fois le dépôt effectué.'),
+      paiementConfirme: T('Bonjour {nom}, nous confirmons la réception de votre paiement de {montant} pour la commande {ref}. Votre commande passe en préparation.\nSuivi : {suivi}'),
+      preparation: T('Bonjour {nom}, votre commande {ref} est en cours de préparation.'),
+      expedition: T('Bonjour {nom}, votre commande {ref} a été remise à notre livreur. Merci de rester joignable au {telephone}.'),
+      livraison: T('Bonjour {nom}, votre commande {ref} est livrée. Merci pour votre confiance et à très bientôt chez BALOR WAX.'),
+    },
   },
   { _id: false }
 );
@@ -174,8 +189,9 @@ settingsSchema.methods.toPublic = function toPublic() {
     order: {
       whatsappEnabled: o.order.whatsappEnabled,
       whatsappNumber: o.order.whatsappNumber,
-      customerMessageTemplate: o.order.customerMessageTemplate,
       orderNotice: o.order.orderNotice,
+      privacyNotice: o.order.privacyNotice,
+      customRequestsEnabled: o.order.customRequestsEnabled,
     },
     payment: {
       onlineEnabled: o.payment.onlineEnabled,

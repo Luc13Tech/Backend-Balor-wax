@@ -40,6 +40,8 @@ export const env = Object.freeze({
   mailFromName: (process.env.MAIL_FROM_NAME || 'BALOR WAX').trim(),
   notifyEmail: (process.env.NOTIFY_EMAIL || '').trim(),
   adminUrl: (process.env.ADMIN_URL || '').trim().replace(/\/+$/, ''),
+  // Adresse publique du site (liens de suivi, plan du site) ; par défaut la première de FRONTEND_URLS
+  siteUrl: ((process.env.SITE_URL || '').trim() || frontendUrls[0] || '').replace(/\/+$/, ''),
   superadminEmail: (process.env.SUPERADMIN_EMAIL || '').trim().toLowerCase(),
   superadminInitialPassword: process.env.SUPERADMIN_INITIAL_PASSWORD || '',
   cloudinary: {

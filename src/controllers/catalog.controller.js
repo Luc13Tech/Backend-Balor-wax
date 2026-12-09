@@ -79,7 +79,7 @@ async function activeCategoryIds() {
 }
 
 // Filtre commun : publié, et catégorie active (ou sans catégorie)
-async function baseFilter() {
+export async function baseFilter() {
   const ids = await activeCategoryIds();
   return { published: true, $or: [{ category: null }, { category: t({ $in: ids }) }] };
 }

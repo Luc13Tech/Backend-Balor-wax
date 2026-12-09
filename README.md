@@ -72,6 +72,40 @@ Node.js 20 ou plus, Express 5, MongoDB (Mongoose), Brevo (e-mails), Cloudinary (
 | PATCH, DELETE | `/api/admin/media/:id` | Texte alternatif, suppression (refusée si utilisé) |
 | GET | `/api/admin/media/:id/usage` | Où le fichier est utilisé |
 
+| GET | `/api/pages/:key` | Contenu publié d'une page (accueil, a-propos…) |
+| GET | `/api/pages/footer` | Pages affichées dans le pied de page |
+| GET | `/api/delivery/zones` | Zones de livraison actives |
+| POST | `/api/uploads/images` | Photos d'une demande personnalisée (3 × 5 Mo, JPG/PNG/WebP) |
+| POST | `/api/orders` | Enregistrement de la demande, puis lien WhatsApp prérempli |
+| POST | `/api/orders/track` | Suivi (référence + téléphone) |
+| POST | `/api/messages` | Contact, renseignement, personnalisation |
+| POST | `/api/stats/visit` | Page vue (sans cookie) |
+| GET | `/api/seo/sitemap.xml` | Plan du site |
+| GET | `/api/admin/dashboard?days=30` | Tableau de bord |
+| GET | `/api/admin/notifications` | Compteurs des pastilles |
+| GET | `/api/admin/orders` | Commandes : recherche et filtres |
+| GET | `/api/admin/orders/export` | Export CSV |
+| GET | `/api/admin/orders/:id` | Fiche commande et messages types WhatsApp |
+| PATCH | `/api/admin/orders/:id/amounts` | Lignes, livraison, personnalisation, remise, confirmation du montant |
+| PATCH | `/api/admin/orders/:id/custom-request` | Étude de la demande personnalisée |
+| PATCH | `/api/admin/orders/:id/status` | Statut de commande |
+| POST, DELETE | `/api/admin/orders/:id/payments` | Fonds vérifiés reçus / remboursement |
+| PATCH | `/api/admin/orders/:id/payment-status` | « À vérifier » ou « Non payé » |
+| PATCH | `/api/admin/orders/:id/contact` | Contact WhatsApp effectué ou à effectuer |
+| POST | `/api/admin/orders/:id/notes` | Note interne |
+| GET, POST, PATCH, DELETE | `/api/admin/delivery-zones` | Zones et tarifs de livraison |
+| GET, PATCH, DELETE | `/api/admin/messages` | Messages reçus |
+| GET, POST, PUT, DELETE | `/api/admin/pages` | Contenus des pages et sections |
+
+### Commandes via WhatsApp (cahier fonctionnel)
+
+1. La demande est **enregistrée avant** l'ouverture de WhatsApp, avec une référence `BW-AAAA-0001` et une copie figée des articles. Les prix sont recalculés par le serveur.
+2. Le message WhatsApp prérempli est généré à partir du modèle saisi dans l'administration et correspond exactement à la demande.
+3. Statuts de commande : En attente de vérification du stock → En attente de paiement → En préparation → En livraison → Livrée (ou Annulée, motif obligatoire).
+4. Statuts de paiement, distincts : Non payé, À vérifier, Partiellement reçu, Payé / vérifié, Remboursé. Seuls les fonds enregistrés par l'administratrice rendent une commande « Payé / vérifié ».
+5. Le passage « En préparation » est refusé tant que le paiement intégral n'est pas vérifié. Le stock est déduit à ce moment, et remis en cas d'annulation.
+6. Frais de livraison, numéros de dépôt, opérateurs, instructions, modèles de messages, délai de relance et e-mail d'alerte : tout se règle dans l'administration. Rien n'est prérempli à part le numéro WhatsApp fourni.
+
 ### Disponibilité automatique
 
 Calculée à chaque enregistrement à partir du stock : **Disponible**, **Stock faible** (sous le seuil du produit), **Sur commande** ou **Épuisé** (selon le réglage du produit quand le stock tombe à zéro). Un produit « fait sur commande » est toujours affiché « Sur commande ». Une catégorie désactivée masque ses produits et ses sous-catégories.

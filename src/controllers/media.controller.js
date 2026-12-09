@@ -8,6 +8,7 @@ import { Product } from '../models/Product.js';
 import { Category } from '../models/Category.js';
 import { Collection } from '../models/Collection.js';
 import { Settings } from '../models/Settings.js';
+import { Page } from '../models/Page.js';
 import { uploadSignature, destroy, FOLDERS, ROOT_FOLDER } from '../utils/cloudinary.js';
 import { audit } from '../utils/audit.js';
 import { badRequest, notFound } from '../utils/HttpError.js';
@@ -68,16 +69,27 @@ export async function updateMedia(req, res) {
 
 // Où ce fichier est-il utilisé ?
 async function usages(publicId) {
-  const [products, categories, collections, settings] = await Promise.all([
+  const [products, categories, collections, settings, pages] = await Promise.all([
     Product.find({ $or: [{ 'images.publicId': publicId }, { 'video.publicId': publicId }] }).select('name').lean(),
     Category.find({ 'image.publicId': publicId }).select('name').lean(),
     Collection.find({ 'image.publicId': publicId }).select('name').lean(),
     Settings.getMain(),
+    Page.find({
+      $or: [
+        { 'sections.image.publicId': publicId },
+        { 'sections.images.publicId': publicId },
+        { 'sections.video.publicId': publicId },
+        { 'sections.entries.image.publicId': publicId },
+      ],
+    })
+      .select('title')
+      .lean(),
   ]);
   const list = [
     ...products.map((p) => `Produit « ${p.name} »`),
     ...categories.map((c) => `Catégorie « ${c.name} »`),
     ...collections.map((c) => `Collection « ${c.name} »`),
+    ...pages.map((p) => `Page « ${p.title} »`),
   ];
   const s = settings.toObject();
   if ([s.brand.logoDark?.publicId, s.brand.logoLight?.publicId, s.brand.favicon?.publicId].includes(publicId)) list.push('Logo de la marque');

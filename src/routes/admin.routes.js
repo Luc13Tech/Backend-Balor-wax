@@ -1,6 +1,5 @@
 // Chemin : src/routes/admin.routes.js
 // Routes protégées de l'administration : /api/admin/…
-// Les lots suivants (commandes, contenus…) s'ajoutent ici.
 import { Router } from 'express';
 import { requireAdminHeader } from '../middleware/security.js';
 import { requireAuth, requirePasswordChanged, requirePermission } from '../middleware/auth.js';
@@ -15,6 +14,12 @@ import * as collections from '../controllers/collections.controller.js';
 import * as products from '../controllers/products.controller.js';
 import * as media from '../controllers/media.controller.js';
 import * as v from '../validators/catalog.js';
+import * as vo from '../validators/orders.js';
+import * as ordersAdmin from '../controllers/orders.admin.controller.js';
+import * as delivery from '../controllers/delivery.controller.js';
+import * as messages from '../controllers/messages.controller.js';
+import * as stats from '../controllers/stats.controller.js';
+import * as pages from '../controllers/pages.controller.js';
 
 const router = Router();
 
@@ -22,10 +27,12 @@ const router = Router();
 router.use(requireAdminHeader, requireAuth, requirePasswordChanged);
 
 // Contrôle des identifiants passés dans l'adresse
-router.param('id', (req, _res, next, id) => {
+const checkId = (req, _res, next, id) => {
   if (!objectId.safeParse(id).success) return next(badRequest('Identifiant invalide.'));
   next();
-});
+};
+router.param('id', checkId);
+router.param('paymentId', checkId);
 
 // Réglages (la permission est vérifiée section par section)
 router.get('/settings', settings.getAdminSettings);
@@ -71,6 +78,43 @@ router.post('/media', requirePermission('media'), validateBody(v.mediaRegisterIn
 router.patch('/media/:id', requirePermission('media'), validateBody(v.mediaUpdateInput), media.updateMedia);
 router.get('/media/:id/usage', requirePermission('media'), media.mediaUsage);
 router.delete('/media/:id', requirePermission('media'), media.deleteMedia);
+
+// Tableau de bord et pastilles
+router.get('/dashboard', requirePermission('dashboard'), validateQuery(stats.dashboardQuery), stats.dashboard);
+router.get('/notifications', requirePermission('dashboard'), ordersAdmin.notifications);
+
+// Commandes
+const orders = requirePermission('orders');
+router.get('/orders', orders, validateQuery(vo.adminOrdersQuery), ordersAdmin.listOrders);
+router.get('/orders/export', orders, validateQuery(vo.adminOrdersQuery), ordersAdmin.exportCsv);
+router.get('/orders/:id', orders, ordersAdmin.getOrder);
+router.patch('/orders/:id/amounts', orders, validateBody(vo.amountsInput), ordersAdmin.updateAmounts);
+router.patch('/orders/:id/custom-request', orders, validateBody(vo.customRequestInput), ordersAdmin.updateCustomRequest);
+router.patch('/orders/:id/status', orders, validateBody(vo.statusInput), ordersAdmin.updateStatus);
+router.post('/orders/:id/payments', orders, validateBody(vo.paymentInput), ordersAdmin.addPayment);
+router.delete('/orders/:id/payments/:paymentId', orders, ordersAdmin.removePayment);
+router.patch('/orders/:id/payment-status', orders, validateBody(vo.paymentStatusInput), ordersAdmin.setPaymentStatus);
+router.patch('/orders/:id/contact', orders, validateBody(vo.contactFlagInput), ordersAdmin.setContacted);
+router.post('/orders/:id/notes', orders, validateBody(vo.noteInput), ordersAdmin.addNote);
+router.post('/orders/:id/templates/:key/log', orders, ordersAdmin.logTemplate);
+
+// Zones de livraison
+router.get('/delivery-zones', requirePermission('delivery'), delivery.listZones);
+router.post('/delivery-zones', requirePermission('delivery'), validateBody(vo.zoneInput), delivery.createZone);
+router.patch('/delivery-zones/:id', requirePermission('delivery'), validateBody(vo.zoneUpdate), delivery.updateZone);
+router.delete('/delivery-zones/:id', requirePermission('delivery'), delivery.deleteZone);
+
+// Messages
+router.get('/messages', requirePermission('messages'), validateQuery(messages.messagesQuery), messages.listMessages);
+router.patch('/messages/:id', requirePermission('messages'), validateBody(vo.messageUpdateInput), messages.updateMessage);
+router.delete('/messages/:id', requirePermission('messages'), messages.deleteMessage);
+
+// Contenus des pages
+router.get('/pages', requirePermission('content'), pages.listPages);
+router.post('/pages', requirePermission('content'), validateBody(pages.pageCreate), pages.createPage);
+router.get('/pages/:key', requirePermission('content'), pages.getPage);
+router.put('/pages/:key', requirePermission('content'), validateBody(pages.pageUpdate), pages.updatePage);
+router.delete('/pages/:key', requirePermission('content'), pages.deletePage);
 
 // Journal des actions
 router.get('/audit', requirePermission('audit'), validateQuery(auditCtrl.auditQuerySchema), auditCtrl.listAudit);

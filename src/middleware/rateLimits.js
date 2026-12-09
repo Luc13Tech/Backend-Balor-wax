@@ -22,11 +22,20 @@ export const authLimiter = rateLimit({
   message: message('Trop de tentatives de connexion. Réessayez dans 15 minutes.'),
 });
 
-// Formulaires publics (commande, contact, personnalisation) — utilisé au lot 3
+// Formulaires publics (commande, contact, personnalisation, envoi d'images)
 export const formLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
   limit: 20,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: message('Trop d’envois depuis cette connexion. Réessayez un peu plus tard.'),
+});
+
+// Suivi de commande (référence + téléphone) : limite les essais au hasard
+export const trackLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: message('Trop de recherches. Réessayez dans quelques minutes.'),
 });

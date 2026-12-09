@@ -1,14 +1,16 @@
 // Chemin : src/seed/bootstrap.js
-// Préparation au démarrage : réglages par défaut et premier super-administrateur.
+// Préparation au démarrage : réglages par défaut, pages prévues et premier super-administrateur.
 // Ne modifie jamais un compte ou un réglage déjà existant.
 import crypto from 'node:crypto';
 import { env } from '../config/env.js';
 import { Settings } from '../models/Settings.js';
 import { Admin } from '../models/Admin.js';
 import { ROLES } from '../config/roles.js';
+import { seedPages } from './pages.js';
 
 export async function bootstrap() {
   await Settings.getMain();
+  await seedPages();
 
   if (!env.superadminEmail) {
     const count = await Admin.countDocuments();

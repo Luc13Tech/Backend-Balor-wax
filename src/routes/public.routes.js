@@ -1,9 +1,11 @@
 // Chemin : src/routes/public.routes.js
 // Routes publiques lues par le site : /api/…
-// Catalogue, commandes et formulaires s'ajoutent aux lots 2 et 3.
+// Commandes et formulaires s'ajoutent au lot 3.
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { getPublicSettings } from '../controllers/settings.controller.js';
+import { validateQuery } from '../middleware/validate.js';
+import * as catalog from '../controllers/catalog.controller.js';
 
 const router = Router();
 
@@ -14,5 +16,13 @@ router.get('/health', (_req, res) => {
 });
 
 router.get('/settings/public', getPublicSettings);
+
+// Catalogue
+router.get('/catalog/categories', catalog.listCategories);
+router.get('/catalog/collections', catalog.listCollections);
+router.get('/catalog/filters', catalog.filters);
+router.get('/catalog/products', validateQuery(catalog.productsQuery), catalog.listProducts);
+router.get('/catalog/products/:slug', catalog.getProduct);
+router.get('/catalog/suggest', validateQuery(catalog.suggestQuery), catalog.suggest);
 
 export default router;

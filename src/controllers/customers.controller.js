@@ -96,6 +96,7 @@ export async function getCustomer(req, res) {
       amountReceived: o.amountReceived,
       status: o.status,
       statusLabel: ORDER_STATUS[o.status],
+      paymentStatus: o.paymentStatus,
       paymentStatusLabel: PAYMENT_STATUS[o.paymentStatus],
     })),
   });

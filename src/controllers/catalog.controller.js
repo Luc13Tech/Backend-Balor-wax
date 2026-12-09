@@ -26,6 +26,7 @@ export const productsQuery = z.object({
   nouveautes: z.enum(['1']).optional(),
   vedette: z.enum(['1']).optional(),
   limitee: z.enum(['1']).optional(),
+  ids: z.string().regex(/^[a-f\d]{24}(,[a-f\d]{24}){0,23}$/i).optional(), // sélection manuelle (sections de page)
   sort: z.enum(['nouveautes', 'prix_croissant', 'prix_decroissant', 'populaires', 'selection']).default('selection'),
 });
 
@@ -152,6 +153,7 @@ export async function listProducts(req, res) {
   if (qy.nouveautes) and.push({ isNewArrival: true });
   if (qy.vedette) and.push({ featured: true });
   if (qy.limitee) and.push({ limitedEdition: true });
+  if (qy.ids) and.push({ _id: t({ $in: qy.ids.split(',') }) });
   if (qy.q) {
     const rx = t({ $regex: escapeRegex(qy.q), $options: 'i' });
     and.push({ $or: [{ name: rx }, { tags: rx }, { shortDescription: rx }, { 'variants.motif': rx }, { 'variants.color': rx }] });

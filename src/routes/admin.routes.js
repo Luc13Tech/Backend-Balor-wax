@@ -43,7 +43,7 @@ router.put('/settings/:section', settings.updateSection);
 router.get('/admins', requirePermission('admins'), admins.listAdmins);
 router.post('/admins', requirePermission('admins'), validateBody(admins.createAdminSchema), admins.createAdmin);
 router.patch('/admins/:id', requirePermission('admins'), validateBody(admins.updateAdminSchema), admins.updateAdmin);
-router.post('/admins/:id/invitation', requirePermission('admins'), admins.resendInvitation);
+router.post('/admins/:id/password', requirePermission('admins'), validateBody(admins.resetPasswordSchema), admins.resetPassword);
 router.delete('/admins/:id', requirePermission('admins'), admins.deleteAdmin);
 
 // Catégories

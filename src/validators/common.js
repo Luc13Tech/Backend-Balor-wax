@@ -16,8 +16,6 @@ export const password = z
   .regex(/[A-Za-zÀ-ÿ]/, 'Le mot de passe doit contenir au moins une lettre.')
   .regex(/\d/, 'Le mot de passe doit contenir au moins un chiffre.');
 
-export const code6 = z.string().trim().regex(/^\d{6}$/, 'Le code doit comporter 6 chiffres.');
-
 export const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Identifiant invalide.');
 
 // Texte court nettoyé

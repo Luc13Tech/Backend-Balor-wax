@@ -20,6 +20,8 @@ const adminSchema = new mongoose.Schema(
     failedLogins: { type: Number, default: 0, select: false },
     lockedUntil: { type: Date, default: null, select: false },
     lastLoginAt: { type: Date, default: null },
+    // Empreinte du dernier mot de passe provisoire appliqué depuis Render (récupération d'accès)
+    bootstrapFingerprint: { type: String, default: '', select: false },
   },
   { timestamps: true }
 );

@@ -1,17 +1,15 @@
 // Chemin : src/controllers/admins.controller.js
 // Gestion des comptes de l'administration (réservée au super-administrateur).
-// Un nouveau compte reçoit une invitation : la personne choisit elle-même
-// son mot de passe via « Première connexion / mot de passe oublié ».
+// Le super-administrateur crée chaque compte avec un mot de passe provisoire,
+// qu'il transmet lui-même ; la personne le remplace à sa première connexion.
+// En cas d'oubli, il fixe un nouveau mot de passe provisoire.
 import { z } from 'zod';
-import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { Admin } from '../models/Admin.js';
 import { ROLES, ROLE_LABELS } from '../config/roles.js';
-import { env } from '../config/env.js';
-import { sendMail, layout, escapeHtml } from '../utils/mailer.js';
 import { audit } from '../utils/audit.js';
 import { badRequest, notFound, conflict } from '../utils/HttpError.js';
-import { email, text } from '../validators/common.js';
+import { email, text, password } from '../validators/common.js';
 
 const role = z.enum([ROLES.SUPERADMIN, ROLES.GESTIONNAIRE, ROLES.EDITEUR], {
   errorMap: () => ({ message: 'Rôle invalide.' }),
@@ -21,7 +19,10 @@ export const createAdminSchema = z.object({
   email,
   name: text(120, 'Le nom').default(''),
   role,
+  password,
 });
+
+export const resetPasswordSchema = z.object({ password });
 
 export const updateAdminSchema = z
   .object({
@@ -30,22 +31,6 @@ export const updateAdminSchema = z
     active: z.boolean().optional(),
   })
   .refine((v) => Object.keys(v).length > 0, 'Aucune modification fournie.');
-
-async function sendInvitation(admin) {
-  const link = env.adminUrl
-    ? `<p style="margin:16px 0"><a href="${escapeHtml(env.adminUrl)}" style="display:inline-block;background:#C98A2B;color:#FFFFFF;text-decoration:none;padding:12px 22px;border-radius:6px">Ouvrir l’administration</a></p>`
-    : '';
-  await sendMail({
-    to: admin.email,
-    subject: 'Votre accès à l’administration BALOR WAX',
-    html: layout({
-      title: 'Votre accès à l’administration',
-      intro: `Bonjour${admin.name ? ` ${escapeHtml(admin.name)}` : ''}, un compte <b>${escapeHtml(ROLE_LABELS[admin.role])}</b> vient d’être créé pour vous sur l’administration de la plateforme BALOR WAX.`,
-      body: `<p>Pour activer votre accès, ouvrez la page de connexion, choisissez <b>« Première connexion / mot de passe oublié »</b> et saisissez cette adresse e-mail. Vous recevrez un code pour définir votre mot de passe.</p>${link}`,
-    }),
-    text: `Un compte ${ROLE_LABELS[admin.role]} a été créé pour vous sur l'administration BALOR WAX. Utilisez « Première connexion / mot de passe oublié » avec cette adresse pour définir votre mot de passe.${env.adminUrl ? `\n${env.adminUrl}` : ''}`,
-  });
-}
 
 async function activeSuperadminCount(excludeId) {
   // mongoose.trusted : opérateur voulu, non neutralisé par sanitizeFilter
@@ -61,19 +46,13 @@ export async function createAdmin(req, res) {
   const exists = await Admin.exists({ email: req.body.email });
   if (exists) throw conflict('Un compte existe déjà avec cette adresse e-mail.');
 
-  const admin = new Admin({ ...req.body, mustChangePassword: false });
-  // Mot de passe aléatoire inconnu : la personne définit le sien via le code e-mail
-  await admin.setPassword(crypto.randomBytes(32).toString('hex'));
+  const { password: provisional, ...fields } = req.body;
+  const admin = new Admin({ ...fields, mustChangePassword: true });
+  await admin.setPassword(provisional);
   await admin.save();
 
-  let invitationSent = true;
-  try {
-    await sendInvitation(admin);
-  } catch {
-    invitationSent = false;
-  }
   await audit(req, 'compte_cree', { target: admin.email, details: { role: admin.role } });
-  res.status(201).json({ item: admin.toPublic(), invitationSent });
+  res.status(201).json({ item: admin.toPublic() });
 }
 
 export async function updateAdmin(req, res) {
@@ -105,12 +84,17 @@ export async function updateAdmin(req, res) {
   res.json({ item: admin.toPublic() });
 }
 
-export async function resendInvitation(req, res) {
-  const admin = await Admin.findById(req.params.id);
+// Mot de passe oublié : nouveau mot de passe provisoire, à remplacer à la connexion suivante
+export async function resetPassword(req, res) {
+  const admin = await Admin.findById(req.params.id).select('+passwordHash +failedLogins +lockedUntil');
   if (!admin) throw notFound('Compte introuvable.');
-  await sendInvitation(admin);
-  await audit(req, 'invitation_renvoyee', { target: admin.email });
-  res.json({ message: 'Invitation envoyée.' });
+  await admin.setPassword(req.body.password); // ferme aussi les sessions ouvertes
+  admin.mustChangePassword = true;
+  admin.failedLogins = 0;
+  admin.lockedUntil = null;
+  await admin.save();
+  await audit(req, 'mot_de_passe_reinitialise', { target: admin.email });
+  res.json({ item: admin.toPublic() });
 }
 
 export async function deleteAdmin(req, res) {

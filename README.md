@@ -13,13 +13,14 @@ Node.js 20 ou plus, Express 5, MongoDB (Mongoose), Brevo (e-mails), Cloudinary (
 2. Commande de construction : `npm install` · Commande de démarrage : `npm start`.
 3. Chemin de vérification (Health Check Path) : `/api/health`.
 4. Créer les variables d'environnement listées dans `.env.example`.
-5. Au premier démarrage, le compte du super-administrateur est créé à partir de `SUPERADMIN_EMAIL`.
+5. Au premier démarrage, le compte du super-administrateur est créé à partir de `SUPERADMIN_EMAIL` et `SUPERADMIN_INITIAL_PASSWORD` (mot de passe provisoire, à remplacer à la première connexion).
 
 ## Connexion à l'administration
 
-- Étape 1 : e-mail et mot de passe.
-- Étape 2 : code à 6 chiffres reçu par e-mail (valable 10 minutes).
-- Première connexion ou mot de passe oublié : un code reçu par e-mail permet de choisir son mot de passe.
+- Adresse e-mail et mot de passe, sans code par e-mail.
+- Les comptes sont créés par le super-administrateur avec un mot de passe provisoire, à remplacer à la première connexion.
+- Mot de passe oublié : le super-administrateur fixe un nouveau mot de passe provisoire (Comptes et rôles).
+- Super-administrateur bloqué hors de son compte : saisir une **nouvelle** valeur dans `SUPERADMIN_INITIAL_PASSWORD` sur Render puis redémarrer ; elle devient son mot de passe provisoire (appliquée une seule fois).
 - Après 5 mots de passe erronés, le compte est bloqué 15 minutes.
 
 ## Rôles
@@ -36,10 +37,7 @@ Node.js 20 ou plus, Express 5, MongoDB (Mongoose), Brevo (e-mails), Cloudinary (
 | --- | --- | --- |
 | GET | `/api/health` | État du service |
 | GET | `/api/settings/public` | Réglages publics du site |
-| POST | `/api/auth/login` | Connexion, étape 1 |
-| POST | `/api/auth/verify` | Connexion, étape 2 (code) |
-| POST | `/api/auth/forgot` | Envoi d'un code de réinitialisation |
-| POST | `/api/auth/reset` | Nouveau mot de passe avec le code |
+| POST | `/api/auth/login` | Connexion (e-mail et mot de passe) |
 | GET | `/api/auth/me` | Compte connecté |
 | POST | `/api/auth/password` | Changement de mot de passe |
 | POST | `/api/auth/logout` | Déconnexion |
@@ -47,7 +45,7 @@ Node.js 20 ou plus, Express 5, MongoDB (Mongoose), Brevo (e-mails), Cloudinary (
 | PUT | `/api/admin/settings/:section` | Modification d'une section |
 | GET, POST | `/api/admin/admins` | Liste et création de comptes |
 | PATCH, DELETE | `/api/admin/admins/:id` | Modification et suppression |
-| POST | `/api/admin/admins/:id/invitation` | Renvoi de l'invitation |
+| POST | `/api/admin/admins/:id/password` | Nouveau mot de passe provisoire |
 | GET | `/api/admin/audit` | Journal des actions |
 
 | GET | `/api/catalog/categories` | Catégories actives (avec sous-catégories) |

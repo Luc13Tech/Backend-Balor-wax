@@ -11,9 +11,6 @@ const router = Router();
 router.use(requireAdminHeader);
 
 router.post('/login', authLimiter, validateBody(auth.loginSchema), auth.login);
-router.post('/verify', authLimiter, validateBody(auth.verifySchema), auth.verify);
-router.post('/forgot', authLimiter, validateBody(auth.forgotSchema), auth.forgot);
-router.post('/reset', authLimiter, validateBody(auth.resetSchema), auth.reset);
 
 router.get('/me', requireAuth, auth.me);
 router.post('/logout', requireAuth, auth.logout);

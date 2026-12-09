@@ -20,6 +20,7 @@ import * as delivery from '../controllers/delivery.controller.js';
 import * as messages from '../controllers/messages.controller.js';
 import * as stats from '../controllers/stats.controller.js';
 import * as pages from '../controllers/pages.controller.js';
+import * as customers from '../controllers/customers.controller.js';
 
 const router = Router();
 
@@ -82,6 +83,11 @@ router.delete('/media/:id', requirePermission('media'), media.deleteMedia);
 // Tableau de bord et pastilles
 router.get('/dashboard', requirePermission('dashboard'), validateQuery(stats.dashboardQuery), stats.dashboard);
 router.get('/notifications', requirePermission('dashboard'), ordersAdmin.notifications);
+router.get('/live', requirePermission('dashboard'), stats.liveNow);
+
+// Clients (regroupés à partir des commandes)
+router.get('/customers', requirePermission('orders'), validateQuery(customers.customersQuery), customers.listCustomers);
+router.get('/customers/:key', requirePermission('orders'), customers.getCustomer);
 
 // Commandes
 const orders = requirePermission('orders');

@@ -19,6 +19,10 @@ export const SECTION_KINDS = Object.freeze({
   video: 'Vidéo',
   faq: 'Questions fréquentes',
   appel: 'Appel à l’action',
+  etapes: 'Savoir-faire en étapes',
+  chiffres: 'Chiffres clés',
+  temoignages: 'Avis clients',
+  bandeau: 'Bandeau défilant',
 });
 
 const buttonSchema = new Schema(
@@ -45,7 +49,9 @@ const sectionSchema = new Schema({
   body: { type: String, default: '', maxlength: 12000 },
   image: { type: imageSchema, default: null },
   images: { type: [imageSchema], default: [] },
-  video: { type: videoSchema, default: null },
+  video: { type: videoSchema, default: null }, // une seule vidéo, recadrée automatiquement selon l'écran
+  focus: { type: String, enum: ['gauche', 'centre', 'droite'], default: 'centre' }, // partie gardée visible sur téléphone
+  overlay: { type: Number, default: 45, min: 0, max: 90 }, // voile sur la vidéo / l'image, en %
   imagePosition: { type: String, enum: ['gauche', 'droite'], default: 'droite' },
   buttons: { type: [buttonSchema], default: [] },
   entries: { type: [entrySchema], default: [] },

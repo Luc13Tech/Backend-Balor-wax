@@ -10,6 +10,7 @@ import { Settings } from '../models/Settings.js';
 import { escapeRegex } from '../utils/slug.js';
 import { AVAILABILITY, AVAILABILITY_LABELS } from '../utils/availability.js';
 import { notFound } from '../utils/HttpError.js';
+import { countProductView } from './stats.controller.js';
 
 const t = mongoose.trusted;
 const slugRx = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -230,6 +231,7 @@ export async function getProduct(req, res) {
       .populate('category', 'name slug')
       .lean(),
     Product.updateOne({ _id: p._id }, { $inc: { views: 1 } }),
+    countProductView(p._id),
   ]);
 
   res.set('Cache-Control', 'public, max-age=30');

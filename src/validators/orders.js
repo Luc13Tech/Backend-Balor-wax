@@ -164,4 +164,13 @@ export const messageUpdateInput = z.object({
 
 export const visitInput = z.object({
   path: z.string().trim().max(300).regex(/^\//, 'Chemin invalide.'),
+  sid: z.string().trim().regex(/^[a-z0-9]{8,40}$/i).optional(),
+  referrer: z.string().trim().max(500).optional().default(''),
+  source: z.string().trim().max(60).optional().default(''), // utm_source éventuel
+  newSession: z.boolean().optional().default(false),
+});
+
+export const eventInput = z.object({
+  type: z.enum(['add_to_cart', 'whatsapp_click', 'checkout_start']),
+  productId: z.string().regex(/^[a-f\d]{24}$/i).optional(),
 });

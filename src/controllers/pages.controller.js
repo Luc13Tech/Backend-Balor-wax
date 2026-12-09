@@ -21,6 +21,8 @@ const sectionInput = z.object({
   image: imageInput.nullable().default(null),
   images: z.array(imageInput).max(30).default([]),
   video: videoInput.nullable().default(null),
+  focus: z.enum(['gauche', 'centre', 'droite']).default('centre'),
+  overlay: z.number().int().min(0).max(90).default(45),
   imagePosition: z.enum(['gauche', 'droite']).default('droite'),
   buttons: z.array(z.object({ label: text(60, 'Le bouton').min(1), link, style: z.enum(['principal', 'secondaire', 'whatsapp']).default('principal') })).max(3).default([]),
   entries: z

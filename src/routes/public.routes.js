@@ -48,6 +48,7 @@ router.post('/messages', formLimiter, validateBody(v.messageInput), messages.cre
 
 // Audience et référencement
 router.post('/stats/visit', validateBody(v.visitInput), stats.recordVisit);
+router.post('/stats/event', validateBody(v.eventInput), stats.recordEvent);
 router.get('/seo/sitemap.xml', seo.sitemap);
 
 export default router;
